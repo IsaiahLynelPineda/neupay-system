@@ -40,7 +40,7 @@
             <a href="pos-bookstore.html" class="side-link">Bookstore POS Terminal</a>
 
             <div class="nav-section-label">Account Session</div>
-            <a href="#" onclick="signOutNEUPay(); return false;" class="side-link" style="color: #fb7185;">Sign Out (@neu.edu.ph)</a>
+            <a href="#" onclick="signOutNEUPay(); return false;" class="side-link" style="color: #fb7185;">Sign Out</a>
         </div>
 
         <div class="terminal-status">
@@ -98,7 +98,7 @@
                                 </div>
                                 <div style="flex: 1;">
                                     <div style="font-size: 12px; font-weight: 800; letter-spacing: 0.5px;">NEW ERA UNIVERSITY</div>
-                                    <div style="font-size: 10px; opacity: 0.85;">NEUPay Smart Student Debit</div>
+                                    <div style="font-size: 10px; opacity: 0.85;">NEUPay Smart Campus Debit</div>
                                 </div>
                                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="2.2" stroke-linecap="round">
                                     <path d="M6 15a4 4 0 0 0 0-6"/><path d="M10 17.5a7.5 7.5 0 0 0 0-11"/><path d="M14 20a11 11 0 0 0 0-16"/>
@@ -115,9 +115,9 @@
                                     <div class="emv-chip"></div>
                                     <div class="id-field-label">Cardholder</div>
                                     <div style="font-size: 16px; font-weight: 800; color: #fff; margin-bottom: 5px;" id="cardName">JOHN DOE</div>
-                                    <div class="id-field-label">Student ID</div>
+                                    <div class="id-field-label">Student / Pass ID</div>
                                     <div class="mono" style="font-size: 12.5px; font-weight: 700; color: #34d399; margin-bottom: 5px;" id="cardStudentId">2026-10492</div>
-                                    <div class="id-field-label">Program</div>
+                                    <div class="id-field-label">Program / Access</div>
                                     <div style="font-size: 11px; font-weight: 600; color: #cbd5e1;" id="cardProgram">College of Informatics - BSIT</div>
                                 </div>
                             </div>
@@ -255,9 +255,12 @@
 
 <script src="store.js"></script>
 <script>
-    // Enforce @neu.edu.ph Institutional Google Session
+    // Allow verified @neu.edu.ph institutional accounts OR active Campus Visitor passes
     const authSession = JSON.parse(localStorage.getItem('neupay_auth_user') || 'null');
-    if (!authSession || !authSession.email.endsWith('@neu.edu.ph')) {
+    const isInstitutional = authSession && authSession.role === 'institutional' && authSession.email.endsWith('@neu.edu.ph');
+    const isVisitor = authSession && authSession.role === 'visitor';
+
+    if (!isInstitutional && !isVisitor) {
         window.location.href = 'login.html';
     }
 
@@ -334,10 +337,22 @@
     function renderStudent() {
         const db = getDB();
         const student = getActiveStudent(db);
-        document.getElementById('studentSwitcher').value = student.cardUid;
 
-        if (authSession && authSession.email) {
-            document.getElementById('verifiedEmailLabel').innerText = `Verified SSO: ${authSession.email}`;
+        // Ensure active visitor pass code appears in dropdown if active
+        const switcher = document.getElementById('studentSwitcher');
+        if (student.cardUid.startsWith('VISITOR#') && !switcher.querySelector(`option[value="${student.cardUid}"]`)) {
+            const opt = document.createElement('option');
+            opt.value = student.cardUid;
+            opt.textContent = `${student.name} (${student.cardUid})`;
+            switcher.appendChild(opt);
+        }
+        switcher.value = student.cardUid;
+
+        if (authSession) {
+            document.getElementById('verifiedEmailLabel').innerText =
+                authSession.role === 'visitor'
+                    ? `Active Visitor Pass • ${authSession.passCode}`
+                    : `Verified SSO: ${authSession.email}`;
         }
 
         document.getElementById('welcomeHeading').innerText = `Magandang araw, ${student.name}`;
