@@ -1,37 +1,55 @@
-// store.js - Shared Frontend State for NEUPay Demo
-const DEFAULT_STATE = {
+const STORAGE_KEY = 'neupay_campus_db_v3';
+
+const defaultDB = {
     student: {
-        name: "John Doe",
-        id: "2026-10492",
-        cardUid: "CARD_88A12B",
+        name: 'John Doe',
+        studentId: '2026-10492',
+        cardUid: 'CARD_88A12B',
+        program: 'College of Informatics - BSIT',
         balance: 1450.00,
         isLocked: false
     },
     transactions: [
-        { merchant: "Main Canteen Stall 04", terminal: "POS-CANTEEN-04", amount: -85.00, time: "Today, 12:35 PM", type: "Debit" },
-        { merchant: "Cashier Window 2 Top-up", terminal: "ADM-WINDOW-02", amount: 1000.00, time: "Today, 9:10 AM", type: "Credit" },
-        { merchant: "University Book Store", terminal: "POS-BKSTR-01", amount: -220.00, time: "Yesterday, 3:42 PM", type: "Debit" }
+        {
+            merchant: 'Main Canteen — Stall 3',
+            terminal: 'POS-CANTEEN-01',
+            type: 'Meal Purchase',
+            time: 'Today, 12:15 PM',
+            amount: -85.00
+        },
+        {
+            merchant: 'University Bookstore',
+            terminal: 'POS-BOOK-02',
+            type: 'Supplies Purchase',
+            time: 'Today, 10:30 AM',
+            amount: -180.00
+        },
+        {
+            merchant: 'Cashier Window 2 Top-up',
+            terminal: 'CSH-WINDOW-02',
+            type: 'Cash Reload',
+            time: 'Today, 9:10 AM',
+            amount: 1000.00
+        }
     ]
 };
 
 function getDB() {
-    const raw = localStorage.getItem('neupay_db');
+    const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-        localStorage.setItem('neupay_db', JSON.stringify(DEFAULT_STATE));
-        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultDB));
+        return JSON.parse(JSON.stringify(defaultDB));
     }
     return JSON.parse(raw);
 }
 
 function saveDB(db) {
-    localStorage.setItem('neupay_db', JSON.stringify(db));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
 }
 
-function resetDB() {
-    localStorage.setItem('neupay_db', JSON.stringify(DEFAULT_STATE));
-    location.reload();
-}
-
-function formatPHP(amount) {
-    return '₱' + Math.abs(amount).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function formatPHP(val) {
+    return '₱' + Math.abs(val).toLocaleString('en-PH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
 }
