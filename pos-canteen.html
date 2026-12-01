@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NEUPay — Main Canteen POS Terminal</title>
     <link rel="stylesheet" href="style.css">
     <style>
@@ -48,7 +49,14 @@
                 <h1>Main Canteen — Stall 3 POS</h1>
                 <p>Tap items to build tray order and settle via student RFID card</p>
             </div>
-            <span id="posCardStatus" class="badge badge-success">● Reader Ready (CARD_88A12B)</span>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <select id="posCardSelect" onchange="switchPosCard(this.value)" style="width: auto; padding: 7px 12px; font-size: 12.5px; font-weight: 700;">
+                    <option value="CARD_88A12B">John Doe (CARD_88A12B)</option>
+                    <option value="CARD_44F90E">Maria Santos (CARD_44F90E)</option>
+                    <option value="CARD_71C39D">Alex Reyes (CARD_71C39D)</option>
+                </select>
+                <span id="posCardStatus" class="badge badge-success">● Ready</span>
+            </div>
         </div>
 
         <div class="pos-layout">
@@ -66,9 +74,13 @@
                 </div>
 
                 <div style="border-top: 1px solid var(--border); padding-top: 16px; margin-top: 16px;">
-                    <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
-                        <span>Student Balance (<span class="mono">CARD_88A12B</span>)</span>
+                    <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">
+                        <span>Wallet Balance</span>
                         <strong style="color: #34d399;" id="posStudentBal">₱1,450.00</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">
+                        <span>Remaining Daily Allowance</span>
+                        <strong style="color: #38bdf8;" id="posRemainingCap">₱235.00</strong>
                     </div>
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
                         <span style="font-weight: 700;">Total Due</span>
@@ -96,6 +108,13 @@
 
     let cart = [];
 
+    function switchPosCard(uid) {
+        const db = getDB();
+        db.activeCardUid = uid;
+        saveDB(db);
+        syncPOS();
+    }
+
     function addItem(item) {
         cart.push(item);
         renderCart();
@@ -112,7 +131,7 @@
         if (cart.length === 0) {
             list.innerHTML = `<div style="text-align: center; color: var(--text-muted); padding: 45px 0; font-size: 13px;">Select meal items from the left to begin order</div>`;
         } else {
-            list.innerHTML = cart.map((item, idx) => `
+            list.innerHTML = cart.map(item => `
                 <div class="cart-row">
                     <span>${item.name}</span>
                     <strong class="mono">${formatPHP(item.price)}</strong>
@@ -132,19 +151,42 @@
             return;
         }
         const db = getDB();
-        if (db.student.isLocked) {
+        const student = getActiveStudent(db);
+
+        if (student.isLocked) {
+            playTapSound(false);
             fb.style.color = '#fb7185';
-            fb.innerText = '✕ DECLINED: Student card is LOCKED / FROZEN.';
+            fb.innerText = `✕ DECLINED: ${student.name}'s card is FROZEN.`;
             return;
         }
-        if (db.student.balance < total) {
+        if (student.balance < total) {
+            playTapSound(false);
             fb.style.color = '#fb7185';
             fb.innerText = '✕ DECLINED: Insufficient RFID wallet balance.';
             return;
         }
-        db.student.balance -= total;
+        const spentToday = getTodaySpent(db, student.cardUid);
+        if (spentToday + total > student.dailyLimit) {
+            playTapSound(false);
+            fb.style.color = '#fb7185';
+            fb.innerText = `✕ DECLINED: Exceeds Daily Allowance Cap (${formatPHP(student.dailyLimit)}).`;
+            return;
+        }
+        if (total > 200) {
+            const enteredPin = prompt(`Security Check: Purchase exceeds ₱200.\nEnter 4-digit PIN for ${student.name} (Hint: 1234):`);
+            if (enteredPin !== student.pin) {
+                playTapSound(false);
+                fb.style.color = '#fb7185';
+                fb.innerText = '✕ DECLINED: Invalid 4-digit Student PIN.';
+                return;
+            }
+        }
+
+        student.balance -= total;
         const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         db.transactions.unshift({
+            cardUid: student.cardUid,
+            studentName: student.name,
             merchant: `Main Canteen (${cart.length} items)`,
             terminal: 'POS-CANTEEN-01',
             type: 'Meal Purchase',
@@ -152,6 +194,7 @@
             amount: -total
         });
         saveDB(db);
+        playTapSound(true);
         cart = [];
         renderCart();
         syncPOS();
@@ -161,14 +204,19 @@
 
     function syncPOS() {
         const db = getDB();
-        document.getElementById('posStudentBal').innerText = formatPHP(db.student.balance);
+        const student = getActiveStudent(db);
+        document.getElementById('posCardSelect').value = student.cardUid;
+        document.getElementById('posStudentBal').innerText = formatPHP(student.balance);
+        const rem = Math.max(0, student.dailyLimit - getTodaySpent(db, student.cardUid));
+        document.getElementById('posRemainingCap').innerText = formatPHP(rem);
+
         const badge = document.getElementById('posCardStatus');
-        if (db.student.isLocked) {
+        if (student.isLocked) {
             badge.className = 'badge badge-danger';
-            badge.innerText = '● CARD_88A12B LOCKED';
+            badge.innerText = '● CARD LOCKED';
         } else {
             badge.className = 'badge badge-success';
-            badge.innerText = '● Reader Ready (CARD_88A12B)';
+            badge.innerText = '● Reader Ready';
         }
     }
 

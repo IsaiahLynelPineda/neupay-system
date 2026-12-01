@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEUPay — Institutional SSO Sign In</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Google Identity Services SDK -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .auth-wrapper {
+            width: 100%;
+            max-width: 440px;
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 36px 32px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(18px);
+        }
+        .auth-header {
+            text-align: center;
+            margin-bottom: 26px;
+        }
+        .auth-logo {
+            width: 68px;
+            height: 68px;
+            background: #f8f8f6;
+            border-radius: 18px;
+            padding: 6px;
+            margin: 0 auto 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 24px rgba(16, 185, 129, 0.25);
+        }
+        .domain-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: #34d399;
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 5px 12px;
+            border-radius: 99px;
+            margin-top: 10px;
+        }
+        .google-sso-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            background: #ffffff !important;
+            color: #0f172a !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 14px;
+            padding: 13px 18px;
+            font-size: 14.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .google-sso-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(255, 255, 255, 0.15);
+            background: #f8fafc !important;
+        }
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 22px 0;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+        .divider::before, .divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+        .demo-account-btn {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 11px 14px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .demo-account-btn:hover {
+            border-color: #10b981;
+            background: rgba(16, 185, 129, 0.12);
+        }
+        .demo-account-btn.invalid:hover {
+            border-color: #f43f5e;
+            background: rgba(244, 63, 94, 0.12);
+        }
+        .error-banner {
+            display: none;
+            background: rgba(244, 63, 94, 0.15);
+            border: 1px solid rgba(244, 63, 94, 0.45);
+            color: #fda4af;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 12.5px;
+            line-height: 1.45;
+            margin-top: 16px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="auth-wrapper">
+    <div class="auth-header">
+        <div class="auth-logo">
+            <img src="assets/logo.jpg" alt="NEUPay" style="width: 100%; height: 100%; object-fit: contain; border-radius: 12px;">
+        </div>
+        <h1 style="font-size: 23px; font-weight: 800; letter-spacing: -0.5px;">NEUPay Campus Portal</h1>
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
+            New Era University Smart RFID Banking System
+        </p>
+        <div class="domain-pill">
+            <span>🔒</span> Institutional Google SSO Only (@neu.edu.ph)
+        </div>
+    </div>
+
+    <!-- Real Google Identity Services Container (renders if valid Client ID is set) -->
+    <div id="g_id_onload"
+         data-client_id="YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com"
+         data-context="signin"
+         data-ux_mode="popup"
+         data-callback="handleGoogleCredential"
+         data-hd="neu.edu.ph"
+         data-auto_prompt="false">
+    </div>
+
+    <!-- Primary Google Sign-In Button -->
+    <button type="button" class="google-sso-btn" onclick="triggerGoogleSignIn()">
+        <svg width="20" height="20" viewBox="0 0 48 48">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        Sign in with Google (@neu.edu.ph)
+    </button>
+
+    <div class="error-banner" id="authError"></div>
+
+    <div class="divider">Campus Demo Google Accounts</div>
+
+    <div style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 10px;">
+        Test institutional domain validation with simulated Google OAuth tokens:
+    </div>
+
+    <button type="button" class="demo-account-btn" onclick="verifyInstitutionalEmail('john.doe@neu.edu.ph', 'John Doe')">
+        <div>
+            <div style="font-size: 13px; font-weight: 700;">John Doe (Student)</div>
+            <div class="mono" style="font-size: 11px; color: #34d399;">john.doe@neu.edu.ph</div>
+        </div>
+        <span class="badge badge-success">Allowed</span>
+    </button>
+
+    <button type="button" class="demo-account-btn" onclick="verifyInstitutionalEmail('maria.santos@neu.edu.ph', 'Maria Santos')">
+        <div>
+            <div style="font-size: 13px; font-weight: 700;">Maria Santos (Student)</div>
+            <div class="mono" style="font-size: 11px; color: #34d399;">maria.santos@neu.edu.ph</div>
+        </div>
+        <span class="badge badge-success">Allowed</span>
+    </button>
+
+    <button type="button" class="demo-account-btn" onclick="verifyInstitutionalEmail('treasury.cashier@neu.edu.ph', 'NEU Cashier Desk', 'cashier.html')">
+        <div>
+            <div style="font-size: 13px; font-weight: 700;">Treasury Cashier Staff</div>
+            <div class="mono" style="font-size: 11px; color: #38bdf8;">treasury.cashier@neu.edu.ph</div>
+        </div>
+        <span class="badge badge-neutral">Staff Role</span>
+    </button>
+
+    <button type="button" class="demo-account-btn invalid" onclick="verifyInstitutionalEmail('random.student@gmail.com', 'External User')">
+        <div>
+            <div style="font-size: 13px; font-weight: 700;">Personal Gmail Account</div>
+            <div class="mono" style="font-size: 11px; color: #fb7185;">random.student@gmail.com</div>
+        </div>
+        <span class="badge badge-danger">Blocked</span>
+    </button>
+
+    <div style="text-align: center; margin-top: 18px; font-size: 11.5px; color: #64748b;">
+        Protected by New Era University MIS Identity Governance
+    </div>
+</div>
+
+<script src="store.js"></script>
+<script>
+    const ALLOWED_DOMAIN = '@neu.edu.ph';
+
+    // Decode JWT payload returned by Google Identity Services
+    function parseJwt(token) {
+        const base64Url = token.split('.')[1];
+        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+        const jsonPayload = decodeURIComponent(atob(base64).split('').map(c =>
+            '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)
+        ).join(''));
+        return JSON.parse(jsonPayload);
+    }
+
+    // Callback from real Google Sign-In popup
+    function handleGoogleCredential(response) {
+        const payload = parseJwt(response.credential);
+        verifyInstitutionalEmail(payload.email, payload.name, 'index.html', payload.picture);
+    }
+
+    function triggerGoogleSignIn() {
+        const clientId = document.getElementById('g_id_onload').dataset.client_id;
+        if (window.google && clientId && !clientId.startsWith('YOUR_GOOGLE_CLIENT_ID')) {
+            google.accounts.id.prompt();
+        } else {
+            const emailInput = prompt(
+                "Enter your New Era University Google Email to sign in:\n(Only @neu.edu.ph addresses are permitted)"
+            );
+            if (emailInput) {
+                verifyInstitutionalEmail(emailInput.trim(), emailInput.split('@')[0]);
+            }
+        }
+    }
+
+    function verifyInstitutionalEmail(email, fullName, redirectTarget = 'index.html', avatar = '') {
+        const errBox = document.getElementById('authError');
+        const normalizedEmail = email.toLowerCase();
+
+        // Strict Institutional Domain Enforcement
+        if (!normalizedEmail.endsWith(ALLOWED_DOMAIN)) {
+            playTapSound(false);
+            errBox.style.display = 'block';
+            errBox.innerHTML = `
+                <strong>✕ Access Denied — Institutional Email Required</strong><br>
+                The account <span class="mono">${email}</span> is not authorized. Please sign in using your official <strong>@neu.edu.ph</strong> Google Workspace account.
+            `;
+            return;
+        }
+
+        errBox.style.display = 'none';
+        playTapSound(true);
+
+        // Match student profile in store.js if applicable
+        const db = getDB();
+        if (normalizedEmail.includes('maria')) {
+            db.activeCardUid = 'CARD_44F90E';
+        } else if (normalizedEmail.includes('alex')) {
+            db.activeCardUid = 'CARD_71C39D';
+        } else {
+            db.activeCardUid = 'CARD_88A12B';
+        }
+        saveDB(db);
+
+        // Save active authenticated session
+        localStorage.setItem('neupay_auth_user', JSON.stringify({
+            email: normalizedEmail,
+            name: fullName,
+            avatar: avatar,
+            authenticatedAt: new Date().toISOString()
+        }));
+
+        window.location.href = redirectTarget;
+    }
+</script>
+</body>
+</html>

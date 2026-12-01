@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NEUPay — Student Digital Banking</title>
     <link rel="stylesheet" href="style.css">
     <style>
@@ -11,7 +12,7 @@
         .progress-track { width: 100%; height: 9px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; margin-top: 8px; }
         .progress-fill { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
         .goal-pill { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); margin-top: 10px; }
-        .mini-stash-btn { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+        .mini-stash-btn { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); padding: 5px 9px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
         .mini-stash-btn:hover { background: #10b981; color: #fff; }
     </style>
 </head>
@@ -37,6 +38,9 @@
             <div class="nav-section-label">Merchant Terminals</div>
             <a href="pos-canteen.html" class="side-link">Canteen POS Terminal</a>
             <a href="pos-bookstore.html" class="side-link">Bookstore POS Terminal</a>
+
+            <div class="nav-section-label">Account Session</div>
+            <a href="#" onclick="signOutNEUPay(); return false;" class="side-link" style="color: #fb7185;">Sign Out (@neu.edu.ph)</a>
         </div>
 
         <div class="terminal-status">
@@ -48,10 +52,18 @@
     <main class="main-area">
         <div class="page-header">
             <div>
-                <h1>Magandang araw, John Doe</h1>
-                <p>Account <span class="mono" style="color: #34d399;">#2026-10492</span> • BS Information Technology</p>
+                <h1 id="welcomeHeading">Magandang araw, John Doe</h1>
+                <p id="subHeading">Account <span class="mono" style="color: #34d399;">#2026-10492</span> • College of Informatics - BSIT</p>
+                <div class="mono" style="font-size: 11.5px; color: #38bdf8; margin-top: 4px;" id="verifiedEmailLabel">Verified SSO: john.doe@neu.edu.ph</div>
             </div>
-            <span id="studentTopBadge" class="badge badge-success">● Card Active & Operational</span>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <select id="studentSwitcher" onchange="switchActiveStudent(this.value)" style="width: auto; padding: 7px 12px; font-size: 12.5px; font-weight: 700;">
+                    <option value="CARD_88A12B">John Doe (CARD_88A12B)</option>
+                    <option value="CARD_44F90E">Maria Santos (CARD_44F90E)</option>
+                    <option value="CARD_71C39D">Alex Reyes (CARD_71C39D)</option>
+                </select>
+                <span id="studentTopBadge" class="badge badge-success">● Card Active</span>
+            </div>
         </div>
 
         <div class="bank-hero">
@@ -62,7 +74,7 @@
                 </div>
                 <div style="font-size: 40px; font-weight: 800; letter-spacing: -1.2px; margin: 4px 0; color: #fff;" id="kpiBalance">₱1,450.00</div>
                 <div style="font-size: 12.5px; color: #94a3b8;">
-                    Campus Savings Vault: <strong style="color: #facc15;" id="vaultTotalDisplay">₱350.00</strong> • Zero-fee campus transfers
+                    Campus Savings Vault: <strong style="color: #facc15;" id="vaultTotalDisplay">₱350.00</strong> • PIN <span class="mono" style="color:#cbd5e1;">1234</span> required above ₱200
                 </div>
             </div>
 
@@ -102,18 +114,18 @@
                                 <div style="flex: 1;">
                                     <div class="emv-chip"></div>
                                     <div class="id-field-label">Cardholder</div>
-                                    <div style="font-size: 16px; font-weight: 800; color: #fff; margin-bottom: 5px;">JOHN DOE</div>
+                                    <div style="font-size: 16px; font-weight: 800; color: #fff; margin-bottom: 5px;" id="cardName">JOHN DOE</div>
                                     <div class="id-field-label">Student ID</div>
-                                    <div class="mono" style="font-size: 12.5px; font-weight: 700; color: #34d399; margin-bottom: 5px;">2026-10492</div>
-                                    <div class="id-field-label">College</div>
-                                    <div style="font-size: 11px; font-weight: 600; color: #cbd5e1;">Informatics (BSIT)</div>
+                                    <div class="mono" style="font-size: 12.5px; font-weight: 700; color: #34d399; margin-bottom: 5px;" id="cardStudentId">2026-10492</div>
+                                    <div class="id-field-label">Program</div>
+                                    <div style="font-size: 11px; font-weight: 600; color: #cbd5e1;" id="cardProgram">College of Informatics - BSIT</div>
                                 </div>
                             </div>
 
                             <div class="id-footer-strip">
                                 <div>
                                     <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.7px; color: #64748b;">NFC Chip UID</div>
-                                    <div class="mono" style="font-size: 12.5px; font-weight: 700; color: #34d399;">CARD_88A12B</div>
+                                    <div class="mono" style="font-size: 12.5px; font-weight: 700; color: #34d399;" id="cardUidText">CARD_88A12B</div>
                                 </div>
                                 <div style="text-align: right;">
                                     <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.7px; color: #64748b;">Available</div>
@@ -127,8 +139,8 @@
                                 <div style="height: 38px; background: #02040a; margin-top: 22px; border-top: 1px solid #1e293b; border-bottom: 1px solid #1e293b;"></div>
                                 <div style="padding: 16px 20px;">
                                     <div style="display: flex; justify-content: space-between; align-items: center; background: #1e293b; padding: 8px 12px; border-radius: 8px;">
-                                        <span style="font-size: 10px; color: #94a3b8; text-transform: uppercase;">Authorized Signature / PIN</span>
-                                        <span class="mono" style="font-weight: 800; color: #facc15; letter-spacing: 2px;">CVV 884</span>
+                                        <span style="font-size: 10px; color: #94a3b8; text-transform: uppercase;">POS Security PIN</span>
+                                        <span class="mono" style="font-weight: 800; color: #facc15; letter-spacing: 2px;">PIN 1234</span>
                                     </div>
                                     <p style="font-size: 10.5px; color: #64748b; margin-top: 12px; line-height: 1.5;">
                                         This smart ID card is property of New Era University. Tap at any NEUPay Canteen, Bookstore, or Cashier terminal.
@@ -166,13 +178,13 @@
                             <span style="font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: #34d399;">Daily Allowance Cap</span>
                             <span class="badge badge-neutral mono" id="limitLabel">₱500 / day</span>
                         </div>
-                        <div style="font-size: 22px; font-weight: 800; margin-top: 8px;" id="spentTodayText">₱265.00 <span style="font-size: 12px; color: var(--text-muted); font-weight: 500;">used of daily budget</span></div>
+                        <div style="font-size: 22px; font-weight: 800; margin-top: 8px;" id="spentTodayText">₱265.00</div>
                         <div class="progress-track">
                             <div class="progress-fill" id="allowanceBar" style="width: 53%; background: linear-gradient(90deg, #10b981, #06b6d4);"></div>
                         </div>
                         <div style="margin-top: 14px;">
                             <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-bottom: 4px;">
-                                <span>Adjust Daily Limit</span><span>₱200 – ₱1,500</span>
+                                <span>Enforced POS Daily Limit</span><span>₱200 – ₱1,500</span>
                             </div>
                             <input type="range" min="200" max="1500" step="50" value="500" id="limitSlider" oninput="updateDailyLimit(this.value)" style="width: 100%; accent-color: #10b981; cursor: pointer;">
                         </div>
@@ -181,7 +193,7 @@
                     <div class="card">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
                             <span style="font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: #facc15;">Student Savings Vaults</span>
-                            <span style="font-size: 11px; color: var(--text-muted);">Auto-stash</span>
+                            <span style="font-size: 11px; color: var(--text-muted);">Two-way transfer</span>
                         </div>
 
                         <div class="goal-pill">
@@ -189,7 +201,10 @@
                                 <div style="font-size: 13px; font-weight: 700;">Thesis Printing Fund</div>
                                 <div class="mono" style="font-size: 11px; color: #34d399;" id="goal1Amt">₱200.00 / ₱500</div>
                             </div>
-                            <button class="mini-stash-btn" onclick="stashMoney(1)">+ ₱50</button>
+                            <div style="display: flex; gap: 5px;">
+                                <button style="padding: 5px 8px; border-radius: 8px; font-size: 11px; cursor: pointer;" onclick="moveVault(1, -50)">-₱50</button>
+                                <button class="mini-stash-btn" onclick="moveVault(1, 50)">+₱50</button>
+                            </div>
                         </div>
 
                         <div class="goal-pill">
@@ -197,7 +212,10 @@
                                 <div style="font-size: 13px; font-weight: 700;">Finals Week Coffee</div>
                                 <div class="mono" style="font-size: 11px; color: #facc15;" id="goal2Amt">₱150.00 / ₱300</div>
                             </div>
-                            <button class="mini-stash-btn" onclick="stashMoney(2)">+ ₱50</button>
+                            <div style="display: flex; gap: 5px;">
+                                <button style="padding: 5px 8px; border-radius: 8px; font-size: 11px; cursor: pointer;" onclick="moveVault(2, -50)">-₱50</button>
+                                <button class="mini-stash-btn" onclick="moveVault(2, 50)">+₱50</button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -223,13 +241,13 @@
         <div style="text-align: center; border-bottom: 1px dashed rgba(255,255,255,0.15); padding-bottom: 16px;">
             <div style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: #34d399; text-transform: uppercase;">NEUPay Official Receipt</div>
             <div style="font-size: 30px; font-weight: 800; margin: 6px 0;" id="recAmount">-₱85.00</div>
-            <span class="badge badge-success" id="recStatus">● Settled via RFID</span>
+            <span class="badge badge-success">● Settled via RFID</span>
         </div>
         <div style="padding: 16px 0; font-size: 13px; display: flex; flex-direction: column; gap: 10px;">
             <div style="display: flex; justify-content: space-between;"><span style="color: #94a3b8;">Merchant</span><strong id="recMerchant">Main Canteen</strong></div>
             <div style="display: flex; justify-content: space-between;"><span style="color: #94a3b8;">Terminal ID</span><span class="mono" id="recTerminal">POS-CANTEEN-01</span></div>
             <div style="display: flex; justify-content: space-between;"><span style="color: #94a3b8;">Timestamp</span><span id="recTime">Today, 12:15 PM</span></div>
-            <div style="display: flex; justify-content: space-between;"><span style="color: #94a3b8;">Card UID</span><span class="mono" style="color: #34d399;">CARD_88A12B</span></div>
+            <div style="display: flex; justify-content: space-between;"><span style="color: #94a3b8;">Card UID</span><span class="mono" style="color: #34d399;" id="recCardUid">CARD_88A12B</span></div>
         </div>
         <button class="btn btn-primary" style="width: 100%;" onclick="document.getElementById('receiptModal').classList.remove('open')">Done</button>
     </div>
@@ -237,9 +255,19 @@
 
 <script src="store.js"></script>
 <script>
+    // Enforce @neu.edu.ph Institutional Google Session
+    const authSession = JSON.parse(localStorage.getItem('neupay_auth_user') || 'null');
+    if (!authSession || !authSession.email.endsWith('@neu.edu.ph')) {
+        window.location.href = 'login.html';
+    }
+
+    function signOutNEUPay() {
+        localStorage.removeItem('neupay_auth_user');
+        window.location.href = 'login.html';
+    }
+
     let hideBal = false;
-    let dailyLimit = 500;
-    let vault1 = 200, vault2 = 150;
+    let currentStudentTxs = [];
 
     function flipCard() { document.getElementById('idFlipCard').classList.toggle('flipped'); }
 
@@ -249,38 +277,53 @@
         renderStudent();
     }
 
-    function updateDailyLimit(val) {
-        dailyLimit = Number(val);
-        document.getElementById('limitLabel').innerText = `₱${dailyLimit} / day`;
+    function switchActiveStudent(uid) {
+        const db = getDB();
+        db.activeCardUid = uid;
+        saveDB(db);
         renderStudent();
     }
 
-    function stashMoney(goalNum) {
+    function updateDailyLimit(val) {
         const db = getDB();
-        if (db.student.balance < 50) return alert('Insufficient spendable balance to stash ₱50.');
-        db.student.balance -= 50;
-        if (goalNum === 1) vault1 += 50;
-        else vault2 += 50;
+        const student = getActiveStudent(db);
+        student.dailyLimit = Number(val);
+        saveDB(db);
+        renderStudent();
+    }
+
+    function moveVault(goalNum, delta) {
+        const db = getDB();
+        const student = getActiveStudent(db);
+        const key = goalNum === 1 ? 'vault1' : 'vault2';
+
+        if (delta > 0 && student.balance < delta) return alert('Insufficient spendable balance.');
+        if (delta < 0 && student[key] < Math.abs(delta)) return alert('Vault balance is too low to withdraw.');
+
+        student.balance -= delta;
+        student[key] += delta;
         db.transactions.unshift({
+            cardUid: student.cardUid,
+            studentName: student.name,
             merchant: goalNum === 1 ? 'Vault: Thesis Printing' : 'Vault: Finals Coffee',
             terminal: 'APP-SAVINGS-VAULT',
             type: 'Auto-Stash',
             time: 'Just now',
-            amount: -50
+            amount: -delta
         });
         saveDB(db);
         renderStudent();
     }
 
     function openReceipt(idx) {
-        const db = getDB();
-        const tx = db.transactions[idx];
+        const tx = currentStudentTxs[idx];
         if (!tx) return;
         document.getElementById('recAmount').innerText = `${tx.amount > 0 ? '+' : '-'}${formatPHP(tx.amount)}`;
         document.getElementById('recAmount').style.color = tx.amount > 0 ? '#34d399' : '#fff';
         document.getElementById('recMerchant').innerText = tx.merchant;
         document.getElementById('recTerminal').innerText = tx.terminal;
         document.getElementById('recTime').innerText = tx.time;
+        document.getElementById('recCardUid').innerText = tx.cardUid;
         document.getElementById('receiptModal').classList.add('open');
     }
 
@@ -290,18 +333,34 @@
 
     function renderStudent() {
         const db = getDB();
-        const formatted = hideBal ? '₱••••••' : formatPHP(db.student.balance);
+        const student = getActiveStudent(db);
+        document.getElementById('studentSwitcher').value = student.cardUid;
+
+        if (authSession && authSession.email) {
+            document.getElementById('verifiedEmailLabel').innerText = `Verified SSO: ${authSession.email}`;
+        }
+
+        document.getElementById('welcomeHeading').innerText = `Magandang araw, ${student.name}`;
+        document.getElementById('subHeading').innerHTML = `Account <span class="mono" style="color: #34d399;">#${student.studentId}</span> • ${student.program}`;
+        document.getElementById('cardName').innerText = student.name.toUpperCase();
+        document.getElementById('cardStudentId').innerText = student.studentId;
+        document.getElementById('cardProgram').innerText = student.program;
+        document.getElementById('cardUidText').innerText = student.cardUid;
+
+        const formatted = hideBal ? '₱••••••' : formatPHP(student.balance);
         document.getElementById('kpiBalance').innerText = formatted;
         document.getElementById('cardBalance').innerText = formatted;
-        document.getElementById('kpiTxCount').innerText = `${db.transactions.length} Transactions`;
-        document.getElementById('studentLockSwitch').checked = db.student.isLocked;
+        document.getElementById('studentLockSwitch').checked = student.isLocked;
 
-        document.getElementById('goal1Amt').innerText = `₱${vault1}.00 / ₱500`;
-        document.getElementById('goal2Amt').innerText = `₱${vault2}.00 / ₱300`;
-        document.getElementById('vaultTotalDisplay').innerText = `₱${(vault1 + vault2).toFixed(2)}`;
+        document.getElementById('goal1Amt').innerText = `₱${student.vault1}.00 / ₱500`;
+        document.getElementById('goal2Amt').innerText = `₱${student.vault2}.00 / ₱300`;
+        document.getElementById('vaultTotalDisplay').innerText = `₱${(student.vault1 + student.vault2).toFixed(2)}`;
 
-        const spent = db.transactions.filter(t => t.amount < 0).reduce((sum, t) => sum + Math.abs(t.amount), 0);
-        const pct = Math.min(100, Math.round((spent / dailyLimit) * 100));
+        document.getElementById('limitSlider').value = student.dailyLimit;
+        document.getElementById('limitLabel').innerText = `₱${student.dailyLimit} / day`;
+
+        const spent = getTodaySpent(db, student.cardUid);
+        const pct = Math.min(100, Math.round((spent / student.dailyLimit) * 100));
         document.getElementById('spentTodayText').innerHTML = `${formatPHP(spent)} <span style="font-size: 12px; color: var(--text-muted); font-weight: 500;">used (${pct}%)</span>`;
         const bar = document.getElementById('allowanceBar');
         bar.style.width = `${pct}%`;
@@ -311,19 +370,22 @@
         const box = document.getElementById('securityContainer');
         const note = document.getElementById('lockSubtext');
 
-        if (db.student.isLocked) {
+        if (student.isLocked) {
             badge.className = 'badge badge-danger';
-            badge.innerText = '● ID LOCKED / FROZEN';
+            badge.innerText = '● ID LOCKED';
             box.classList.add('locked-state');
             note.innerText = 'Card is FROZEN. All POS tap attempts will be declined.';
         } else {
             badge.className = 'badge badge-success';
-            badge.innerText = '● Card Active & Operational';
+            badge.innerText = '● Card Active';
             box.classList.remove('locked-state');
             note.innerText = 'Block all canteen & bookstore RFID taps immediately.';
         }
 
-        document.getElementById('studentTxList').innerHTML = db.transactions.map((tx, idx) => {
+        currentStudentTxs = db.transactions.filter(t => t.cardUid === student.cardUid);
+        document.getElementById('kpiTxCount').innerText = `${currentStudentTxs.length} Transactions`;
+
+        document.getElementById('studentTxList').innerHTML = currentStudentTxs.map((tx, idx) => {
             const isReload = tx.amount > 0;
             const isVault = tx.type === 'Auto-Stash';
             const iconBg = isReload ? 'rgba(16, 185, 129, 0.16)' : isVault ? 'rgba(250, 204, 21, 0.16)' : 'rgba(6, 182, 212, 0.15)';
@@ -350,18 +412,20 @@
 
     function toggleStudentLock() {
         const db = getDB();
-        db.student.isLocked = document.getElementById('studentLockSwitch').checked;
+        const student = getActiveStudent(db);
+        student.isLocked = document.getElementById('studentLockSwitch').checked;
         saveDB(db);
         renderStudent();
     }
 
     function exportCSV() {
         const db = getDB();
-        const rows = [['Merchant', 'Terminal', 'Type', 'Time', 'Amount'], ...db.transactions.map(t => [t.merchant, t.terminal, t.type, t.time, t.amount])];
+        const student = getActiveStudent(db);
+        const rows = [['Student', 'CardUID', 'Merchant', 'Terminal', 'Type', 'Time', 'Amount'], ...currentStudentTxs.map(t => [student.name, student.cardUid, t.merchant, t.terminal, t.type, t.time, t.amount])];
         const csv = rows.map(r => r.join(',')).join('\n');
         const a = document.createElement('a');
         a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
-        a.download = 'NEUPay_Statement_2026-10492.csv';
+        a.download = `NEUPay_Statement_${student.studentId}.csv`;
         a.click();
     }
 

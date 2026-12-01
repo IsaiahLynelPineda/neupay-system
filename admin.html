@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NEUPay — MIS Admin Command Center</title>
     <link rel="stylesheet" href="style.css">
     <style>
@@ -51,9 +52,9 @@
 
         <div class="kpi-grid">
             <div class="kpi-card">
-                <div class="kpi-label">Active Stored-Value Float</div>
-                <div class="kpi-value" style="color: #34d399;" id="adminFloat">₱1,450.00</div>
-                <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Unspent student credit held</div>
+                <div class="kpi-label">Total Campus Stored-Value Float</div>
+                <div class="kpi-value" style="color: #34d399;" id="adminFloat">₱3,890.00</div>
+                <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Combined across all 3 student cards</div>
             </div>
             <div class="kpi-card">
                 <div class="kpi-label">Merchant POS Volume</div>
@@ -61,7 +62,7 @@
                 <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Canteen & Bookstore sales</div>
             </div>
             <div class="kpi-card">
-                <div class="kpi-label">Cardholder Security Override</div>
+                <div class="kpi-label">Active Card Security Override</div>
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
                     <span id="adminCardBadge" class="badge badge-success">● CARD_88A12B Active</span>
                     <label class="switch">
@@ -73,10 +74,10 @@
         </div>
 
         <div class="card">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
                 <div>
                     <h3 style="font-size: 18px; font-weight: 800;">Global System Audit Trail</h3>
-                    <p style="font-size: 12.5px; color: var(--text-muted);">Real-time feed of every reload, meal tap, and retail purchase</p>
+                    <p style="font-size: 12.5px; color: var(--text-muted);">Real-time feed of every reload, meal tap, and retail purchase across campus</p>
                 </div>
                 <div class="filter-tabs">
                     <button class="filter-tab active" onclick="setFilter('all', this)">All Events</button>
@@ -88,6 +89,7 @@
             <table class="tx-table">
                 <thead>
                     <tr>
+                        <th>Cardholder</th>
                         <th>Origin / Merchant</th>
                         <th>Terminal Node</th>
                         <th>Category</th>
@@ -114,7 +116,8 @@
 
     function toggleAdminLock() {
         const db = getDB();
-        db.student.isLocked = document.getElementById('adminLockSwitch').checked;
+        const student = getActiveStudent(db);
+        student.isLocked = document.getElementById('adminLockSwitch').checked;
         saveDB(db);
         renderAdmin();
     }
@@ -126,30 +129,33 @@
 
     function renderAdmin() {
         const db = getDB();
-        document.getElementById('adminFloat').innerText = formatPHP(db.student.balance);
-        document.getElementById('adminLockSwitch').checked = db.student.isLocked;
+        const student = getActiveStudent(db);
+        const totalFloat = Object.values(db.students).reduce((sum, s) => sum + s.balance, 0);
+        document.getElementById('adminFloat').innerText = formatPHP(totalFloat);
+        document.getElementById('adminLockSwitch').checked = student.isLocked;
 
-        const sales = db.transactions.filter(t => t.amount < 0);
+        const sales = db.transactions.filter(t => t.amount < 0 && t.type !== 'Auto-Stash');
         const totalVol = sales.reduce((sum, t) => sum + Math.abs(t.amount), 0);
         document.getElementById('adminVolume').innerText = formatPHP(totalVol);
 
         const badge = document.getElementById('adminCardBadge');
-        if (db.student.isLocked) {
+        if (student.isLocked) {
             badge.className = 'badge badge-danger';
-            badge.innerText = '● CARD_88A12B FROZEN';
+            badge.innerText = `● ${student.cardUid} FROZEN`;
         } else {
             badge.className = 'badge badge-success';
-            badge.innerText = '● CARD_88A12B Active';
+            badge.innerText = `● ${student.cardUid} Active`;
         }
 
         const filtered = db.transactions.filter(tx => {
             if (currentFilter === 'reload') return tx.amount > 0;
-            if (currentFilter === 'spend') return tx.amount < 0;
+            if (currentFilter === 'spend') return tx.amount < 0 && tx.type !== 'Auto-Stash';
             return true;
         });
 
         document.getElementById('adminAuditBody').innerHTML = filtered.map(tx => `
             <tr>
+                <td><strong>${tx.studentName}</strong><div class="mono" style="font-size: 11px; color: var(--text-muted);">${tx.cardUid}</div></td>
                 <td><strong>${tx.merchant}</strong></td>
                 <td class="mono" style="color: var(--text-muted);">${tx.terminal}</td>
                 <td><span class="badge ${tx.amount > 0 ? 'badge-success' : 'badge-neutral'}">${tx.type}</span></td>
